@@ -8,8 +8,8 @@ abstract: >-
 authors:
   - family-names: Cigala
     given-names: Giuseppe
-version: 0.1.2
-date-released: 2026-11-23
+version: 0.1.3
+date-released: 2026-12-20
 url: https://github.com/GiuseppeCigala/vesperui
 repository-code: https://github.com/GiuseppeCigala/vesperui
 license: MIT

@@ -9,7 +9,7 @@ shared Win32 bindings and helpers in ``vesperui.common``.
 """
 import sys as _sys
 
-__version__ = "0.1.2"
+__version__ = "0.1.3"
 
 if _sys.platform != "win32":
     raise ImportError(

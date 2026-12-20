@@ -8,10 +8,17 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-20
+
 ### Changed
 
 - The classic showcase now keeps both columns evenly filled, and the showcase
   screenshots in the README are regenerated so every widget fits in the frame.
+- The ComboBox drop-down chevron now scales with the button, is centered in
+  the widget and covers the native highlight border.
+- The ListView scrollbar now uses a custom track, rounded thumb and compact
+  chevrons sized like the multiline TextBox scrollbar.
+- The Stepper increment and decrement glyphs are now centered in their buttons.
 
 ## [0.1.2] - 2026-11-23
 
@@ -77,7 +84,8 @@ and this project adheres to
 - Fixed scroll repaint seams and hid native controls while dragging
   scrollbars.
 
-[Unreleased]: https://github.com/GiuseppeCigala/vesperui/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/GiuseppeCigala/vesperui/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/GiuseppeCigala/vesperui/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/GiuseppeCigala/vesperui/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/GiuseppeCigala/vesperui/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/GiuseppeCigala/vesperui/releases/tag/v0.1.0
