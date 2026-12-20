@@ -8,13 +8,15 @@ WM_PRINT = 0x0317
 
 
 class COMBOBOXINFO(ctypes.Structure):
-    _fields_ = [('cbSize', wintypes.DWORD),
-                ('rcItem', wintypes.RECT),
-                ('rcButton', wintypes.RECT),
-                ('stateButton', wintypes.DWORD),
-                ('hwndCombo', wintypes.HWND),
-                ('hwndItem', wintypes.HWND),
-                ('hwndList', wintypes.HWND)]
+    _fields_ = [
+        ('cbSize', wintypes.DWORD),
+        ('rcItem', wintypes.RECT),
+        ('rcButton', wintypes.RECT),
+        ('stateButton', wintypes.DWORD),
+        ('hwndCombo', wintypes.HWND),
+        ('hwndItem', wintypes.HWND),
+        ('hwndList', wintypes.HWND),
+    ]
 
 
 user32.GetComboBoxInfo.argtypes = [wintypes.HWND,
@@ -25,14 +27,23 @@ user32.GetComboBoxInfo.restype = wintypes.BOOL
 class ComboBox(_NativeWidget):
     _win_class = 'COMBOBOX'
     inset = 2
+
     def __init__(self, items=None, on_change=None, index=0):
-        super().__init__(); self.items = list(items or []); self.on_change = on_change
+        super().__init__()
+        self.items = list(items or [])
+        self.on_change = on_change
         self._initial_index = index
+
     def _style(self):
         return (WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_TABSTOP
                 | CBS_DROPDOWNLIST | CBS_OWNERDRAWFIXED | CBS_HASSTRINGS)
-    def _create_title(self): return ''
-    def measure(self, app): return (int(180 * app.scale), int(28 * app.scale))
+
+    def _create_title(self):
+        return ''
+
+    def measure(self, app):
+        return (int(180 * app.scale), int(28 * app.scale))
+
     def _apply_window_theme(self, app):
         if not self.hwnd:
             return
@@ -40,9 +51,13 @@ class ComboBox(_NativeWidget):
         if dark:
             allow_dark_window(self.hwnd)
         uxtheme.SetWindowTheme(self.hwnd, 'DarkMode_CFD' if dark else '', None)
+
     def _post_realize(self, app):
-        for it in self.items: SendMessageStrW(self.hwnd, CB_ADDSTRING, 0, it)
-        if self.items: user32.SendMessageW(self.hwnd, CB_SETCURSEL, self._initial_index, 0)
+        for item in self.items:
+            SendMessageStrW(self.hwnd, CB_ADDSTRING, 0, item)
+        if self.items:
+            user32.SendMessageW(self.hwnd, CB_SETCURSEL,
+                                self._initial_index, 0)
         self._install_subclass(self._subclass_proc)
 
     def _subclass_proc(self, hwnd, msg, wparam, lparam, uId, ref):
@@ -60,36 +75,48 @@ class ComboBox(_NativeWidget):
         return result
 
     def _paint_arrow(self, hdc):
-        """Draw a small chevron over the native drop-down button."""
+        """Draw a chevron over the native drop-down button."""
         info = COMBOBOXINFO()
         info.cbSize = ctypes.sizeof(COMBOBOXINFO)
         if not user32.GetComboBoxInfo(self.hwnd, ctypes.byref(info)):
             return
         rc = info.rcButton
-        width, height = rc.right - rc.left, rc.bottom - rc.top
+        width = rc.right - rc.left
+        height = rc.bottom - rc.top
         if width <= 0 or height <= 0:
             return
 
         app = self._app
-        st = style_of(app)
-        s = app.scale
-        fill_gradient_v(hdc, rc.left, rc.top, width, height,
-                        lighten(st['base'], 0.03), st['base'])
+        theme = style_of(app)
+        scale = app.scale
+        pen_width = max(2, int(1.5 * scale))
 
-        pen = app.get_pen(mix(st['base'], st['border'], 0.55),
-                          max(1, int(s)))
+        # Cover the native arrow and its top/right highlight border.
+        fill_gradient_v(hdc, rc.left, rc.top - 1, width + 1, height + 1,
+                        lighten(theme['base'], 0.03), theme['base'])
+
+        # Subtle separator between the value field and the button.
+        pen = app.get_pen(mix(theme['base'], theme['border'], 0.55),
+                          max(1, int(scale)))
         old = gdi32.SelectObject(hdc, pen)
-        gdi32.MoveToEx(hdc, rc.left, rc.top + int(2 * s), None)
-        gdi32.LineTo(hdc, rc.left, rc.bottom - int(2 * s))
+        gdi32.MoveToEx(hdc, rc.left, rc.top + int(2 * scale), None)
+        gdi32.LineTo(hdc, rc.left, rc.bottom - int(2 * scale))
         gdi32.SelectObject(hdc, old)
 
-        pen = app.get_pen(mix(st['windowText'], st['mid'], 0.30),
-                          max(1, int(1.5 * s)))
+        # Keep the chevron balanced with the button at every DPI setting.
+        half_w = max(4, min(int(6 * scale), int(width * 0.25)))
+        half_w = min(half_w, max(3, (width - 2 * pen_width - 2) // 2))
+        half_h = max(2, min(int(3 * scale), half_w // 2))
+        half_h = min(half_h, max(2, (height - 6) // 2))
+
+        cx = rc.left + (width + 1) // 2
+        # Center the chevron in the visible widget instead of the native
+        # combo window, which can be taller than the widget bounds.
+        cy = (self.h // 2 - self._inset_px()
+              if self.h > 0 else (rc.top + rc.bottom) // 2)
+        pen = app.get_pen(mix(theme['windowText'], theme['mid'], 0.30),
+                          pen_width)
         old = gdi32.SelectObject(hdc, pen)
-        cx = (rc.left + rc.right) // 2
-        cy = (rc.top + rc.bottom) // 2
-        half_w = max(3, int(5 * s))
-        half_h = max(1, int(2 * s))
         gdi32.MoveToEx(hdc, cx - half_w, cy - half_h, None)
         gdi32.LineTo(hdc, cx, cy + half_h)
         gdi32.LineTo(hdc, cx + half_w, cy - half_h)
@@ -99,7 +126,7 @@ class ComboBox(_NativeWidget):
         """Owner-draw the closed field and the drop-down rows."""
         if not self._app:
             return
-        st = style_of(self._app)
+        theme = style_of(self._app)
         item = ctypes.c_int(dis.itemID).value
         if item == -1:
             text = self.current_text()
@@ -108,36 +135,41 @@ class ComboBox(_NativeWidget):
             text = self.items[item] if 0 <= item < len(self.items) else ''
             selected = bool(dis.itemState & ODS_SELECTED)
         rc = dis.rcItem
-        fg = st['windowText']
+        fg = theme['windowText']
         width = max(1, rc.right - rc.left)
         height = max(1, rc.bottom - rc.top)
         if selected:
             fill_gradient_h(dis.hDC, rc.left, rc.top, width, height,
-                            scale_color(st, 0.25), scale_color(st, 0.75))
+                            scale_color(theme, 0.25), scale_color(theme, 0.75))
         else:
             fill_gradient_v(dis.hDC, rc.left, rc.top, width, height,
-                            lighten(st['base'], 0.03), st['base'])
+                            lighten(theme['base'], 0.03), theme['base'])
         gdi32.SetBkMode(dis.hDC, TRANSPARENT)
         gdi32.SetTextColor(dis.hDC, COLORREF(*fg))
-        of = gdi32.SelectObject(dis.hDC, self._app.get_font(self.font_size))
+        font = gdi32.SelectObject(dis.hDC, self._app.get_font(self.font_size))
         pad = max(4, int(6 * self._app.scale))
-        text_rc = wintypes.RECT(rc.left + pad, rc.top, rc.right - pad, rc.bottom)
+        text_rc = wintypes.RECT(rc.left + pad, rc.top,
+                                rc.right - pad, rc.bottom)
         user32.DrawTextW(dis.hDC, text, -1, ctypes.byref(text_rc),
                          DT_LEFT | DT_VCENTER | DT_SINGLELINE)
-        gdi32.SelectObject(dis.hDC, of)
+        gdi32.SelectObject(dis.hDC, font)
+
     def current_index(self):
-        if self.hwnd: return user32.SendMessageW(self.hwnd, CB_GETCURSEL, 0, 0)
+        if self.hwnd:
+            return user32.SendMessageW(self.hwnd, CB_GETCURSEL, 0, 0)
         return self._initial_index
+
     def current_text(self):
-        i = self.current_index()
-        return self.items[i] if 0 <= i < len(self.items) else ''
-    def set_index(self, i):
-        self._initial_index = i
-        if self.hwnd: user32.SendMessageW(self.hwnd, CB_SETCURSEL, i, 0)
+        index = self.current_index()
+        return self.items[index] if 0 <= index < len(self.items) else ''
+
+    def set_index(self, index):
+        self._initial_index = index
+        if self.hwnd:
+            user32.SendMessageW(self.hwnd, CB_SETCURSEL, index, 0)
 
     def select(self, index):
         """Select an item programmatically and fire on_change."""
         self.set_index(index)
         if self.on_change:
             self.on_change(index, self.current_text())
-

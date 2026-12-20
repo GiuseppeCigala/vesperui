@@ -176,3 +176,36 @@ class ListViewNativeTests(WindowTestCase):
         self.assertIsNone(view._edit_hwnd)
         self.assertEqual(view.rows, [['only', '0']])
         self.assertEqual(self.edits, [])
+
+    def test_paint_scrollbar_runs(self):
+        self.create()
+        rows = [['row %d' % i, str(i)] for i in range(40)]
+        view = self.add(ui.ListView(
+            columns=[('Name', 120), ('Value', 80)], rows=rows,
+            height=120))
+        self.assertIsNotNone(view._scrollbar_metrics())
+        with memory_dc(400, 200) as mdc:
+            view._paint_scrollbar(mdc)
+        self.assertIsNotNone(view.hwnd)
+
+    def test_no_scrollbar_when_rows_fit(self):
+        view = self._make()
+        self.assertIsNone(view._scrollbar_metrics())
+        self.assertIsNone(view._vscroll_info())
+
+    def test_custom_scrollbar_arrow_click_scrolls(self):
+        self.create()
+        rows = [['row %d' % i, str(i)] for i in range(40)]
+        view = self.add(ui.ListView(
+            columns=[('Name', 120), ('Value', 80)], rows=rows,
+            height=120))
+        metrics = view._scrollbar_metrics()
+        self.assertIsNotNone(metrics)
+        before = view._vscroll_info().nPos
+        x = metrics['left'] + metrics['bar_w'] // 2
+        y = metrics['height'] - metrics['arrow'] // 2
+        lparam = (y << 16) | x
+        ui.user32.SendMessageW(view.hwnd, ui.WM_LBUTTONDOWN, 0, lparam)
+        after = view._vscroll_info().nPos
+        ui.user32.SendMessageW(view.hwnd, ui.WM_LBUTTONUP, 0, lparam)
+        self.assertGreater(after, before)

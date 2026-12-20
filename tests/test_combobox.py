@@ -49,6 +49,13 @@ class ComboBoxNativeTests(WindowTestCase):
         self.assertEqual(box.current_text(), 'green')
         self.assertEqual(events, [(1, 'green')])
 
+    def test_paint_arrow_runs(self):
+        self.create()
+        box = self.add(ui.ComboBox(['red', 'green', 'blue'], index=1))
+        with memory_dc(240, 60) as mdc:
+            box._paint_arrow(mdc)
+        self.assertEqual(box.current_text(), 'green')
+
     def test_owner_draw_paths(self):
         self.create()
         box = self.add(ui.ComboBox(['red', 'green', 'blue'], index=1))

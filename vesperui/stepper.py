@@ -154,17 +154,20 @@ class Stepper(Widget):
 
     def _draw_glyph(self, hdc, app, part, bx, bw, h, color):
         s = app.scale
-        cx = bx + bw // 2
-        cy = self.y + h // 2
-        gh = max(6, int(8 * s))
-        pen = app.get_pen(color, max(1, int(2 * s)))
-        old = gdi32.SelectObject(hdc, pen)
-        gdi32.MoveToEx(hdc, cx - gh // 2, cy, None)
-        gdi32.LineTo(hdc, cx + gh // 2 + 1, cy)
+        length = max(6, int(round(8 * s)))
+        thickness = max(1, int(round(2 * s)))
+        brush = app.get_brush(color)
+        bar_x = bx + (bw - length) // 2
+        bar_y = self.y + (h - thickness) // 2
+        rc = wintypes.RECT(bar_x, bar_y, bar_x + length,
+                           bar_y + thickness)
+        user32.FillRect(hdc, ctypes.byref(rc), brush)
         if part == 'inc':
-            gdi32.MoveToEx(hdc, cx, cy - gh // 2, None)
-            gdi32.LineTo(hdc, cx, cy + gh // 2 + 1)
-        gdi32.SelectObject(hdc, old)
+            bar_x = bx + (bw - thickness) // 2
+            bar_y = self.y + (h - length) // 2
+            rc = wintypes.RECT(bar_x, bar_y, bar_x + thickness,
+                               bar_y + length)
+            user32.FillRect(hdc, ctypes.byref(rc), brush)
 
 
 StepperButton = Stepper
